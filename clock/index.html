@@ -17,10 +17,10 @@
 :root{color-scheme:dark;--background:#141414;--foreground:#fff;--dim:#484848}
 *{box-sizing:border-box}
 html,body{min-height:100%;margin:0;background:var(--background);color:var(--foreground)}
-body{font-family:"Geist Mono",monospace;font-weight:400;font-variant-numeric:tabular-nums slashed-zero;font-size:clamp(18px,6.5vw,160px);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-text-size-adjust:100%}
+body{min-height:100dvh;display:flex;flex-direction:column;font-family:"Geist Mono",monospace;font-weight:400;font-variant-numeric:tabular-nums slashed-zero;font-size:clamp(18px,6.5vw,160px);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-text-size-adjust:100%}
 main{width:100%;display:grid;gap:12px}
 .city{display:grid;grid-template-columns:minmax(0,1fr) 5ch;align-items:baseline;column-gap:.4ch;line-height:.8;cursor:text;white-space:nowrap}
-.label{display:flex;align-items:baseline;gap:.5ch;min-width:0;cursor:text}.city-name{overflow:hidden;text-overflow:ellipsis;min-width:0}.zone{flex:none}
+.label{display:flex;align-items:baseline;gap:.5ch;min-width:0;cursor:pointer}.city-name{overflow:hidden;text-overflow:ellipsis;min-width:0}.zone{flex:none}
 .zone{color:var(--dim)}
 .time{font:inherit;font-variant-numeric:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;background:transparent;border:0;border-radius:0;padding:0;margin:0;text-align:right;min-width:0;width:100%;outline:0;appearance:none;-webkit-appearance:none;caret-color:#fff}
 .time:focus-visible{text-decoration:underline;text-underline-offset:.12em;text-decoration-thickness:1px}
@@ -31,7 +31,7 @@ main{width:100%;display:grid;gap:12px}
 .reset[hidden]{display:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 @media(max-width:600px){body{font-size:6.5vw;padding-top:max(12px,env(safe-area-inset-top));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}.city{line-height:.8}}
-.add-city{margin:28px 0 48px;max-width:480px;font:400 16px/1.4 "Geist Mono",monospace}
+.add-city{margin:28px 0 24px;max-width:480px;font:400 16px/1.4 "Geist Mono",monospace}
 .add-city input{font:inherit;color:var(--foreground);border:0;border-radius:0;outline:none;background:transparent;padding:8px 0;width:100%;caret-color:white}
 .add-city input::placeholder{color:#666;text-transform:uppercase}
 .add-city input:focus{border-bottom:1px solid #484848}
@@ -41,16 +41,29 @@ main{width:100%;display:grid;gap:12px}
 .matches button[aria-selected=true],.matches button:hover{background:#242424;color:white}
 .search-note{font-size:12px;color:#888;margin:6px 0}
 .search-note:empty{display:none}
+.add-city[hidden]{display:none}
+.city.is-selected .city-name{color:#a3a3a3}
+.label:focus-visible{outline:1px solid #666;outline-offset:4px}
+.legend{margin-top:auto;padding-top:32px;display:flex;flex-wrap:wrap;gap:8px 24px;font:400 12px/1.5 "Geist Mono",monospace;color:#858585}
+.legend button{font:inherit;color:inherit;background:none;border:0;padding:4px 0;cursor:pointer;text-align:left}
+.legend button:hover,.legend button:focus-visible{color:#fff}
+.legend button:disabled{cursor:default;opacity:.45}
+.legend kbd{font:inherit;color:#b0b0b0}
+@media(max-width:600px){.legend{gap:6px 16px;font-size:11px}}
 </style>
 </head>
 <body>
 <main id="cities" aria-label="World clock"></main>
-<form class="add-city" id="add-form" autocomplete="off">
-<input type="text" id="city-search" placeholder="+ ADD CITY" aria-label="Search for a city" role="combobox" aria-autocomplete="list" aria-controls="matches" aria-expanded="false" enterkeyhint="done" spellcheck="false">
+<form class="add-city" id="add-form" autocomplete="off" hidden>
+<input type="text" id="city-search" placeholder="Search city..." aria-label="Search for a city" role="combobox" aria-autocomplete="list" aria-controls="matches" aria-expanded="false" enterkeyhint="done" spellcheck="false">
 <ul id="matches" class="matches" role="listbox" hidden></ul>
 <p id="search-note" class="search-note" role="status"></p>
 </form>
-<button id="reset" class="reset" type="button" hidden>Now <span aria-hidden="true">/ Space</span></button>
+<footer class="legend" aria-label="Keyboard shortcuts">
+<button type="button" id="open-add"><kbd>Enter</kbd> → Add City</button>
+<button type="button" id="reset"><kbd>Space</kbd> → Reset Time</button>
+<button type="button" id="delete-city"><kbd>Backspace</kbd> → Delete City</button>
+</footer>
 <p id="instructions" class="sr-only">Edit any city's time using 24-hour format. Up and down arrows change minutes, Shift plus arrows changes hours. Press Space to return to the current time.</p>
 <div id="status" class="sr-only" role="status"></div>
 <script>
@@ -64,7 +77,7 @@ const STORAGE="clock-cities-v1";
 const $=id=>document.getElementById(id);
 const cities=loadCities();
 function loadCities(){
- try{const raw=localStorage.getItem(STORAGE);if(raw){const data=JSON.parse(raw);if(Array.isArray(data)){const valid=data.filter(c=>c&&typeof c.name==="string"&&typeof c.tz==="string"&&validZone(c.tz));if(valid.length)return valid.map(c=>({name:c.name,tz:c.tz}));}}}catch(e){}
+ try{const raw=localStorage.getItem(STORAGE);if(raw){const data=JSON.parse(raw);if(Array.isArray(data)){const valid=data.filter(c=>c&&typeof c.name==="string"&&typeof c.tz==="string"&&validZone(c.tz));return valid.map(c=>({name:c.name,tz:c.tz}));}}}catch(e){}
  return defaults.map(c=>({...c}));
 }
 function validZone(tz){try{new Intl.DateTimeFormat("en",{timeZone:tz});return true;}catch(e){return false;}}
@@ -83,22 +96,24 @@ const guess=Date.UTC(p.year,p.month-1,p.day,h,m);
 const offsets=new Set([-48,-24,-12,0,12,24,48].map(x=>offset(guess+x*3600000,c)));
 return [...offsets].map(o=>guess-o*60000).filter(t=>{const v=parts(t,c);return date(v)===date(p)&&v.hour===h&&v.minute===m;}).sort((a,b)=>a-b);
 }
-let live=true,chosen=Date.now(),active=null,editDay=null;
+let live=true,chosen=Date.now(),active=null,editDay=null,selectedCity=null,nextId=0;
 function instant(){return live?Date.now():chosen;}
 function mountCity(c){
 const row=document.createElement("div");row.className="city";
-const label=document.createElement("label");label.className="label";label.htmlFor="time-"+cities.indexOf(c);
+const label=document.createElement("span");label.className="label";label.tabIndex=0;label.setAttribute("role","button");label.setAttribute("aria-label","Select "+c.name);
 const name=document.createElement("span");name.className="city-name";name.textContent=c.name;name.title=c.name;label.append(name);
 const zone=document.createElement("span");zone.className="zone";label.append(zone);
-const input=document.createElement("input");input.className="time";input.id=label.htmlFor;input.type="text";input.inputMode="numeric";input.autocomplete="off";input.spellcheck=false;input.setAttribute("aria-label",c.name+" time");input.setAttribute("aria-describedby","instructions");input.maxLength=5;
+const input=document.createElement("input");input.className="time";input.id="time-"+nextId++;input.type="text";input.inputMode="numeric";input.autocomplete="off";input.spellcheck=false;input.setAttribute("aria-label",c.name+" time");input.setAttribute("aria-describedby","instructions");input.maxLength=5;
 row.append(label,input);$("cities").append(row);
-c.input=input;c.zone=zone;
-input.addEventListener("focus",()=>{active=c;editDay=parts(instant(),c);input.select();});
+c.input=input;c.zone=zone;c.row=row;c.label=label;
+label.addEventListener("click",()=>{if(active)active.input.blur();selectCity(c);label.focus();});
+label.addEventListener("focus",()=>selectCity(c));
+input.addEventListener("focus",()=>{selectCity(c);active=c;editDay=parts(instant(),c);input.select();});
 input.addEventListener("click",()=>{if(input.value.length===5)input.select();});
 input.addEventListener("input",()=>edit(c));
 input.addEventListener("blur",()=>{if(active===c){active=null;editDay=null;}input.removeAttribute("aria-invalid");render();});
 input.addEventListener("keydown",e=>{
-if(e.key==="Enter"){e.preventDefault();input.blur();}
+if(e.key==="Enter"){e.preventDefault();e.stopPropagation();input.blur();c.label.focus();}
 if(e.key==="Escape"){e.preventDefault();reset();}
 if(e.key==="ArrowUp"||e.key==="ArrowDown"){
 e.preventDefault();chosen=Math.floor(instant()/60000)*60000+(e.key==="ArrowUp"?1:-1)*(e.shiftKey?60:1)*60000;live=false;editDay=parts(chosen,c);input.value=time(editDay);input.removeAttribute("aria-invalid");render();input.select();
@@ -106,10 +121,21 @@ e.preventDefault();chosen=Math.floor(instant()/60000)*60000+(e.key==="ArrowUp"?1
 });
 }
 cities.forEach(mountCity);
+function selectCity(c){
+ selectedCity=c;
+ for(const city of cities){city.row.classList.toggle("is-selected",city===c);city.label.setAttribute("aria-pressed",String(city===c));}
+}
+function deleteCity(){
+ if(!selectedCity){$("status").textContent="Select a city first.";return;}
+ const index=cities.indexOf(selectedCity);if(index<0)return;
+ const city=selectedCity;if(active===city){active=null;editDay=null;city.input.blur();}
+ cities.splice(index,1);city.row.remove();
+ selectCity(null);saveCities();render();$("status").textContent=city.name+" deleted.";
+}
 function render(){
 const ms=instant();
 for(const c of cities){c.zone.textContent=gmt(offset(ms,c));if(active!==c)c.input.value=time(parts(ms,c));}
-$("reset").hidden=live;
+$("reset").setAttribute("aria-pressed",String(!live));
 }
 function edit(c){
 if(live){chosen=Date.now();live=false;}
@@ -130,16 +156,33 @@ render();
 function reset(){
 live=true;active=null;editDay=null;
 for(const c of cities){c.input.removeAttribute("aria-invalid");c.input.blur();}
-render();$("status").textContent="Current time restored.";
+selectCity(null);render();$("status").textContent="Current time restored.";
 }
-$("reset").addEventListener("click",reset);
-document.addEventListener("keydown",e=>{if(e.target===$("city-search")||e.target.closest?.("#matches"))return;if(e.code==="Space"||e.key===" "){e.preventDefault();reset();}});
+$("reset").addEventListener("click",()=>{closeAdd();reset();});
+$("open-add").addEventListener("click",openAdd);
+$("delete-city").addEventListener("click",deleteCity);
+document.addEventListener("keydown",e=>{
+ if(e.defaultPrevented||e.isComposing||e.metaKey||e.ctrlKey||e.altKey)return;
+ if(e.target===$("city-search")||e.target.closest?.("#matches"))return;
+ const editing=e.target.classList?.contains("time");
+ if(e.code==="Space"||e.key===" "){e.preventDefault();closeAdd();reset();}
+ else if(e.key==="Enter"&&!editing){e.preventDefault();openAdd();}
+ else if(e.key==="Backspace"&&!editing){e.preventDefault();if(!e.repeat)deleteCity();}
+});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)render();});
 const search=$("city-search"),list=$("matches"),note=$("search-note");
 const localZones=(()=>{try{return Intl.supportedValuesOf("timeZone");}catch(e){return [];}})();
 const localCities=[...defaults,{name:"LONDON",tz:"Europe/London"},{name:"NEW YORK",tz:"America/New_York"},{name:"DUBAI",tz:"Asia/Dubai"},{name:"TBILISI",tz:"Asia/Tbilisi"},{name:"TOKYO",tz:"Asia/Tokyo"},...localZones.filter(t=>t.includes("/")&&!t.startsWith("Etc/")).map(t=>({name:t.split("/").pop().replace(/_/g," ").toUpperCase(),tz:t}))];
 const normalize=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 let matches=[],selected=0,seq=0,timer=null,pending=null;
+function openAdd(){
+ if(active)active.input.blur();
+ $("add-form").hidden=false;search.focus();
+}
+function closeAdd(){
+ seq++;clearTimeout(timer);pending=null;search.value="";show([]);note.textContent="";
+ $("add-form").hidden=true;search.blur();
+}
 function localMatches(q){
  const key=normalize(q);if(!key)return [];
  const exact=validZone(q)&&q.includes("/")?[{name:q.split("/").pop().replace(/_/g," ").toUpperCase(),tz:q}]:[];
@@ -169,8 +212,7 @@ function add(c){
  if(!c||!validZone(c.tz))return;
  if(cities.some(x=>normalize(x.name)===normalize(c.name)&&x.tz===c.tz)){note.textContent="City already added.";return;}
  const city={name:c.name.toUpperCase(),tz:c.tz,fmt:fmt(c.tz)};cities.push(city);mountCity(city);render();
- seq++;clearTimeout(timer);pending=null;search.value="";show([]);note.textContent=saveCities()?"":"City added, but local storage is unavailable.";
- search.focus();
+ const saved=saveCities();closeAdd();selectCity(null);$("status").textContent=saved?city.name+" added.":"City added, but local storage is unavailable.";
 }
 search.addEventListener("input",()=>{
  const q=search.value.trim();const id=++seq;clearTimeout(timer);pending=null;note.textContent="";show(localMatches(q));
@@ -178,7 +220,7 @@ search.addEventListener("input",()=>{
 });
 search.addEventListener("keydown",e=>{
  if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!matches.length)return;e.preventDefault();selected=(selected+(e.key==="ArrowDown"?1:-1)+matches.length)%matches.length;highlight();}
- if(e.key==="Escape"){seq++;clearTimeout(timer);pending=null;show([]);note.textContent="";search.blur();}
+ if(e.key==="Escape"){e.preventDefault();closeAdd();}
 });
 $("add-form").addEventListener("submit",async e=>{
  e.preventDefault();const q=search.value.trim();if(!q)return;
