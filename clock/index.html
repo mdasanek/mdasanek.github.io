@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#141414">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Clock">
+<meta name="apple-mobile-web-app-title" content="CLOCK">
 <meta name="description" content="World clock for Belgrade, Moscow, Yerevan and Manila. Edit any time to convert it.">
-<title>Clock</title>
+<title>CLOCK</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2710%27 fill=%27%23111112%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2722%27 fill=%27none%27 stroke=%27%23f5f5f7%27 stroke-width=%273%27/%3E%3Cpath d=%27M32 17V32H45%27 fill=%27none%27 stroke=%27%23f5f5f7%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,9 +18,9 @@
 *{box-sizing:border-box}
 html,body{min-height:100%;margin:0;background:var(--background);color:var(--foreground)}
 body{font-family:"Geist Mono",monospace;font-weight:400;font-variant-numeric:tabular-nums slashed-zero;font-size:clamp(18px,6.5vw,160px);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-text-size-adjust:100%}
-main{width:100%}
-.city{display:grid;grid-template-columns:minmax(0,1fr) 5ch;align-items:baseline;column-gap:.4ch;line-height:1.33;cursor:text;white-space:nowrap}
-.label{display:block;min-width:0}
+main{width:100%;display:grid;gap:12px}
+.city{display:grid;grid-template-columns:minmax(0,1fr) 5ch;align-items:baseline;column-gap:.4ch;line-height:.8;cursor:text;white-space:nowrap}
+.label{display:flex;align-items:baseline;gap:.5ch;min-width:0;cursor:text}.city-name{overflow:hidden;text-overflow:ellipsis;min-width:0}.zone{flex:none}
 .zone{color:var(--dim)}
 .time{font:inherit;font-variant-numeric:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;background:transparent;border:0;border-radius:0;padding:0;margin:0;text-align:right;min-width:0;width:100%;outline:0;appearance:none;-webkit-appearance:none;caret-color:#fff}
 .time:focus-visible{text-decoration:underline;text-underline-offset:.12em;text-decoration-thickness:1px}
@@ -30,22 +30,45 @@ main{width:100%}
 .reset:hover,.reset:focus-visible{color:white}
 .reset[hidden]{display:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-@media(max-width:600px){body{font-size:6.5vw;padding-top:max(12px,env(safe-area-inset-top));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}.city{line-height:1.55}}
+@media(max-width:600px){body{font-size:6.5vw;padding-top:max(12px,env(safe-area-inset-top));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}.city{line-height:.8}}
+.add-city{margin:28px 0 48px;max-width:480px;font:400 16px/1.4 "Geist Mono",monospace}
+.add-city input{font:inherit;color:var(--foreground);border:0;border-radius:0;outline:none;background:transparent;padding:8px 0;width:100%;caret-color:white}
+.add-city input::placeholder{color:#666;text-transform:uppercase}
+.add-city input:focus{border-bottom:1px solid #484848}
+.matches{list-style:none;margin:4px 0 0;padding:0}
+.matches[hidden]{display:none}
+.matches button{font:inherit;text-align:left;display:block;width:100%;padding:8px;color:#aaa;background:transparent;border:0;cursor:pointer}
+.matches button[aria-selected=true],.matches button:hover{background:#242424;color:white}
+.search-note{font-size:12px;color:#888;margin:6px 0}
+.search-note:empty{display:none}
 </style>
 </head>
 <body>
 <main id="cities" aria-label="World clock"></main>
+<form class="add-city" id="add-form" autocomplete="off">
+<input type="text" id="city-search" placeholder="+ ADD CITY" aria-label="Search for a city" role="combobox" aria-autocomplete="list" aria-controls="matches" aria-expanded="false" enterkeyhint="done" spellcheck="false">
+<ul id="matches" class="matches" role="listbox" hidden></ul>
+<p id="search-note" class="search-note" role="status"></p>
+</form>
 <button id="reset" class="reset" type="button" hidden>Now <span aria-hidden="true">/ Space</span></button>
 <p id="instructions" class="sr-only">Edit any city's time using 24-hour format. Up and down arrows change minutes, Shift plus arrows changes hours. Press Space to return to the current time.</p>
 <div id="status" class="sr-only" role="status"></div>
 <script>
 "use strict";
-const cities=[
+const defaults=[
 {name:"BELGRADE",tz:"Europe/Belgrade"},
 {name:"MOSCOW",tz:"Europe/Moscow"},
 {name:"YEREVAN",tz:"Asia/Yerevan"},
 {name:"MANILA",tz:"Asia/Manila"}];
+const STORAGE="clock-cities-v1";
 const $=id=>document.getElementById(id);
+const cities=loadCities();
+function loadCities(){
+ try{const raw=localStorage.getItem(STORAGE);if(raw){const data=JSON.parse(raw);if(Array.isArray(data)){const valid=data.filter(c=>c&&typeof c.name==="string"&&typeof c.tz==="string"&&validZone(c.tz));if(valid.length)return valid.map(c=>({name:c.name,tz:c.tz}));}}}catch(e){}
+ return defaults.map(c=>({...c}));
+}
+function validZone(tz){try{new Intl.DateTimeFormat("en",{timeZone:tz});return true;}catch(e){return false;}}
+function saveCities(){try{localStorage.setItem(STORAGE,JSON.stringify(cities.map(({name,tz})=>({name,tz}))));return true;}catch(e){return false;}}
 const pad=n=>String(n).padStart(2,"0");
 const fmt=tz=>new Intl.DateTimeFormat("en-GB",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
 cities.forEach(c=>c.fmt=fmt(c.tz));
@@ -62,10 +85,10 @@ return [...offsets].map(o=>guess-o*60000).filter(t=>{const v=parts(t,c);return d
 }
 let live=true,chosen=Date.now(),active=null,editDay=null;
 function instant(){return live?Date.now():chosen;}
-for(const c of cities){
+function mountCity(c){
 const row=document.createElement("div");row.className="city";
-const label=document.createElement("label");label.className="label";label.htmlFor="time-"+c.name.toLowerCase();
-label.append(document.createTextNode(c.name+" "));
+const label=document.createElement("label");label.className="label";label.htmlFor="time-"+cities.indexOf(c);
+const name=document.createElement("span");name.className="city-name";name.textContent=c.name;name.title=c.name;label.append(name);
 const zone=document.createElement("span");zone.className="zone";label.append(zone);
 const input=document.createElement("input");input.className="time";input.id=label.htmlFor;input.type="text";input.inputMode="numeric";input.autocomplete="off";input.spellcheck=false;input.setAttribute("aria-label",c.name+" time");input.setAttribute("aria-describedby","instructions");input.maxLength=5;
 row.append(label,input);$("cities").append(row);
@@ -82,6 +105,7 @@ e.preventDefault();chosen=Math.floor(instant()/60000)*60000+(e.key==="ArrowUp"?1
 }
 });
 }
+cities.forEach(mountCity);
 function render(){
 const ms=instant();
 for(const c of cities){c.zone.textContent=gmt(offset(ms,c));if(active!==c)c.input.value=time(parts(ms,c));}
@@ -109,8 +133,63 @@ for(const c of cities){c.input.removeAttribute("aria-invalid");c.input.blur();}
 render();$("status").textContent="Current time restored.";
 }
 $("reset").addEventListener("click",reset);
-document.addEventListener("keydown",e=>{if(e.code==="Space"||e.key===" "){e.preventDefault();reset();}});
+document.addEventListener("keydown",e=>{if(e.target===$("city-search")||e.target.closest?.("#matches"))return;if(e.code==="Space"||e.key===" "){e.preventDefault();reset();}});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)render();});
+const search=$("city-search"),list=$("matches"),note=$("search-note");
+const localZones=(()=>{try{return Intl.supportedValuesOf("timeZone");}catch(e){return [];}})();
+const localCities=[...defaults,{name:"LONDON",tz:"Europe/London"},{name:"NEW YORK",tz:"America/New_York"},{name:"DUBAI",tz:"Asia/Dubai"},{name:"TBILISI",tz:"Asia/Tbilisi"},{name:"TOKYO",tz:"Asia/Tokyo"},...localZones.filter(t=>t.includes("/")&&!t.startsWith("Etc/")).map(t=>({name:t.split("/").pop().replace(/_/g," ").toUpperCase(),tz:t}))];
+const normalize=s=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+let matches=[],selected=0,seq=0,timer=null,pending=null;
+function localMatches(q){
+ const key=normalize(q);if(!key)return [];
+ const exact=validZone(q)&&q.includes("/")?[{name:q.split("/").pop().replace(/_/g," ").toUpperCase(),tz:q}]:[];
+ const filtered=localCities.filter(c=>normalize(c.name).includes(key));
+ filtered.sort((a,b)=>Number(normalize(b.name)===key)-Number(normalize(a.name)===key));
+ return unique([...exact,...filtered]).slice(0,8);
+}
+function unique(items){const seen=new Set();return items.filter(c=>{const k=normalize(c.name)+"|"+c.tz;if(seen.has(k))return false;seen.add(k);return true;});}
+function show(items){
+ matches=items;selected=0;list.replaceChildren();list.hidden=!items.length;search.setAttribute("aria-expanded",String(!!items.length));
+ items.forEach((c,i)=>{const li=document.createElement("li");li.setAttribute("role","presentation");const b=document.createElement("button");b.type="button";b.id="match-"+i;b.setAttribute("role","option");b.tabIndex=-1;b.textContent=c.name+(c.country?" · "+c.country:" · "+c.tz.replace(/_/g," "));b.addEventListener("click",()=>add(c));li.append(b);list.append(li);});highlight();
+}
+function highlight(){[...list.querySelectorAll("button")].forEach((b,i)=>b.setAttribute("aria-selected",String(i===selected)));if(matches.length)search.setAttribute("aria-activedescendant","match-"+selected);else search.removeAttribute("aria-activedescendant");}
+async function lookup(q,id){
+ const local=localMatches(q);
+ try{
+ const params=new URLSearchParams({name:q,count:"8",language:"en",format:"json"});
+ const response=await fetch("https://geocoding-api.open-meteo.com/v1/search?"+params);
+ if(!response.ok)throw Error("Search unavailable");
+ const data=await response.json();
+ const remote=(data.results||[]).filter(c=>c.timezone&&validZone(c.timezone)).map(c=>({name:c.name.toUpperCase(),tz:c.timezone,country:[c.admin1,c.country].filter(Boolean).join(", ")}));
+ if(id!==seq)return [];
+ const items=unique([...remote,...local]).slice(0,8);show(items);note.textContent=items.length?"":"No city found. Try another spelling.";return items;
+ }catch(e){if(id!==seq)return [];show(local);note.textContent=local.length?"":"Search unavailable. Try an IANA time zone, e.g. Europe/Paris.";return local;}
+}
+function add(c){
+ if(!c||!validZone(c.tz))return;
+ if(cities.some(x=>normalize(x.name)===normalize(c.name)&&x.tz===c.tz)){note.textContent="City already added.";return;}
+ const city={name:c.name.toUpperCase(),tz:c.tz,fmt:fmt(c.tz)};cities.push(city);mountCity(city);render();
+ seq++;clearTimeout(timer);pending=null;search.value="";show([]);note.textContent=saveCities()?"":"City added, but local storage is unavailable.";
+ search.focus();
+}
+search.addEventListener("input",()=>{
+ const q=search.value.trim();const id=++seq;clearTimeout(timer);pending=null;note.textContent="";show(localMatches(q));
+ if(q.length>=2){timer=setTimeout(()=>{pending=lookup(q,id);},250);}
+});
+search.addEventListener("keydown",e=>{
+ if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!matches.length)return;e.preventDefault();selected=(selected+(e.key==="ArrowDown"?1:-1)+matches.length)%matches.length;highlight();}
+ if(e.key==="Escape"){seq++;clearTimeout(timer);pending=null;show([]);note.textContent="";search.blur();}
+});
+$("add-form").addEventListener("submit",async e=>{
+ e.preventDefault();const q=search.value.trim();if(!q)return;
+ if(matches[selected]&&normalize(matches[selected].name)===normalize(q)){add(matches[selected]);return;}
+ if(matches.length&&selected!==0){add(matches[selected]);return;}
+ const id=seq;clearTimeout(timer);
+ if(!pending&&q.length>=2)pending=lookup(q,id);
+ if(pending){const items=await pending;if(id!==seq)return;if(items.length)add(items[selected]||items[0]);}
+ else if(matches.length)add(matches[selected]||matches[0]);
+ else note.textContent="Type at least two letters.";
+});
 render();setInterval(()=>{if(live)render();},500);
 </script>
 </body>
