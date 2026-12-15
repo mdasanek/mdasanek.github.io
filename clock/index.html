@@ -3,126 +3,115 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#111112">
+<meta name="theme-color" content="#141414">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Clock">
+<meta name="description" content="World clock for Belgrade, Moscow, Yerevan and Manila. Edit any time to convert it.">
 <title>Clock</title>
-<meta name="description" content="Live world clock and time converter for Belgrade, Yerevan and Manila.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2710%27 fill=%27%23111112%27/%3E%3Ccircle cx=%2732%27 cy=%2732%27 r=%2722%27 fill=%27none%27 stroke=%27%23f5f5f7%27 stroke-width=%273%27/%3E%3Cpath d=%27M32 17V32H45%27 fill=%27none%27 stroke=%27%23f5f5f7%27 stroke-width=%273%27 stroke-linecap=%27round%27/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#111112;--panel:#1f1f1f;--hover:#292929;--fg:#f5f5f7;--muted:#969696}
+:root{color-scheme:dark;--background:#141414;--foreground:#fff;--dim:#484848}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;font-weight:400;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));font-variant-numeric:tabular-nums}
-main{max-width:800px;margin:auto}
-header{display:flex;align-items:baseline;justify-content:space-between;margin:24px 0 28px;gap:12px}
-h1{font-size:32px;letter-spacing:-1.2px;font-weight:400;margin:0}
-.status{color:var(--muted);font-size:14px;display:flex;align-items:center;gap:8px}
-.status:before{content:"";display:block;width:7px;height:7px;border-radius:50%;background:var(--muted)}
-.status.live:before{background:#b6e3aa}
-.cards{display:grid;gap:5px}
-.city{background:var(--panel);border:0;border-radius:4px;padding:24px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px 16px;cursor:pointer;outline:1px solid transparent;outline-offset:-1px;text-align:left;color:inherit;width:100%;font:inherit}
-.city:hover{background:var(--hover)}
-.city.selected{outline-color:#666}
-.city:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #aaa;outline-offset:2px}
-.name{font-size:24px;letter-spacing:-.5px}
-.time{font-size:clamp(38px,8vw,60px);line-height:1;letter-spacing:-.065em;text-align:right;grid-row:span 2}
-.details{font-size:13px;color:var(--muted);line-height:1.35;display:flex;flex-wrap:wrap;gap:4px 10px}
-.control{margin-top:20px}
-.labelrow{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px;color:var(--muted);font-size:14px}
-.fields{display:grid;grid-template-columns:1.15fr 1.15fr 1fr;gap:10px}
-.field{min-width:0;background:var(--panel);border-radius:4px;padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.field span{color:var(--muted);font-size:12px}
-input,select{font:inherit;color:var(--fg);border:0;background:transparent;width:100%;min-width:0;padding:0;min-height:30px;font-size:18px}
-input[type=date]{font-size:16px}
-select{cursor:pointer}
-.actions{display:grid;grid-template-columns:1fr 1fr 1.4fr 1fr 1fr;gap:10px;margin-top:10px}
-.actions button{border:0;background:var(--panel);color:var(--fg);border-radius:4px;font:inherit;font-size:16px;padding:18px 6px;cursor:pointer;white-space:nowrap}
-.actions button:hover{background:var(--hover)}
-.actions .active{background:#f5f5f7;color:#111112}
-.hint{font-size:13px;color:var(--muted);line-height:1.5;margin:16px 0}
-#error{color:#e7a49b;min-height:0;font-size:13px;margin-top:10px}
-#error:empty{display:none}
-@media(max-width:560px){header{margin:16px 0 24px}.city{padding:20px 16px}.name{font-size:22px}.fields{grid-template-columns:1fr 1fr;gap:5px}.field:first-child{grid-column:1/-1}.actions{gap:5px}.actions button{font-size:14px;padding:16px 3px}.time{font-size:44px}}
-@media(max-width:350px){.time{font-size:35px}.name{font-size:19px}.city{padding:16px 12px}}
+html,body{min-height:100%;margin:0;background:var(--background);color:var(--foreground)}
+body{font-family:"Geist Mono",monospace;font-weight:400;font-variant-numeric:tabular-nums slashed-zero;font-size:clamp(18px,6.5vw,160px);padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));-webkit-text-size-adjust:100%}
+main{width:100%}
+.city{display:grid;grid-template-columns:minmax(0,1fr) 5ch;align-items:baseline;column-gap:.4ch;line-height:1.33;cursor:text;white-space:nowrap}
+.label{display:block;min-width:0}
+.zone{color:var(--dim)}
+.time{font:inherit;font-variant-numeric:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;background:transparent;border:0;border-radius:0;padding:0;margin:0;text-align:right;min-width:0;width:100%;outline:0;appearance:none;-webkit-appearance:none;caret-color:#fff}
+.time:focus-visible{text-decoration:underline;text-underline-offset:.12em;text-decoration-thickness:1px}
+.time::selection{color:#141414;background:#fff}
+.time[aria-invalid=true]{color:#ff9990}
+.reset{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right));font:400 12px/1.4 "Geist Mono",monospace;text-transform:uppercase;color:#888;background:transparent;border:0;cursor:pointer;padding:12px}
+.reset:hover,.reset:focus-visible{color:white}
+.reset[hidden]{display:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:600px){body{font-size:6.5vw;padding-top:max(12px,env(safe-area-inset-top));padding-left:max(8px,env(safe-area-inset-left));padding-right:max(8px,env(safe-area-inset-right))}.city{line-height:1.55}}
 </style>
 </head>
 <body>
-<main>
-<header><h1>Clock</h1><div class="status live" id="status">Live</div></header>
-<div class="cards" id="cards"></div>
-<section class="control" aria-label="Time converter">
-<div class="labelrow"><span>Choose a time</span><span id="referenceLabel">Relative to Belgrade</span></div>
-<div class="fields">
-<label class="field"><span>City</span><select id="zone"><option value="0">Belgrade</option><option value="1">Yerevan</option><option value="2">Manila</option></select></label>
-<label class="field"><span>Date</span><input id="date" type="date" required></label>
-<label class="field"><span>Time</span><input id="time" type="time" required step="60"></label>
-</div>
-<div class="actions"><button data-min="-60">−1h</button><button data-min="-15">−15m</button><button id="now" class="active">Now</button><button data-min="15">+15m</button><button data-min="60">+1h</button></div>
-<div id="error" role="status"></div>
-<p class="hint">Tap any city to make it your reference. Change the date or time to compare time zones. Now returns to live time. Daylight saving time is calculated automatically.</p>
-</section>
-</main>
+<main id="cities" aria-label="World clock"></main>
+<button id="reset" class="reset" type="button" hidden>Now <span aria-hidden="true">/ Space</span></button>
+<p id="instructions" class="sr-only">Edit any city's time using 24-hour format. Up and down arrows change minutes, Shift plus arrows changes hours. Press Space to return to the current time.</p>
+<div id="status" class="sr-only" role="status"></div>
 <script>
 "use strict";
-const cities=[{name:"Belgrade",tz:"Europe/Belgrade"},{name:"Yerevan",tz:"Asia/Yerevan"},{name:"Manila",tz:"Asia/Manila"}];
+const cities=[
+{name:"BELGRADE",tz:"Europe/Belgrade"},
+{name:"MOSCOW",tz:"Europe/Moscow"},
+{name:"YEREVAN",tz:"Asia/Yerevan"},
+{name:"MANILA",tz:"Asia/Manila"}];
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
 const fmt=tz=>new Intl.DateTimeFormat("en-GB",{timeZone:tz,year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"});
-cities.forEach(c=>{c.fmt=fmt(c.tz);c.day=new Intl.DateTimeFormat("en-GB",{timeZone:c.tz,weekday:"short",day:"numeric",month:"short"});});
-function parts(ms,c){const o={};for(const p of c.fmt.formatToParts(new Date(ms)))if(p.type!=="literal")o[p.type]=Number(p.value);return o;}
+cities.forEach(c=>c.fmt=fmt(c.tz));
+function parts(ms,c){const p={};for(const x of c.fmt.formatToParts(new Date(ms)))if(x.type!=="literal")p[x.type]=Number(x.value);return p;}
 function wall(p){return Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second||0);}
 function offset(ms,c){const t=Math.floor(ms/1000)*1000;return (wall(parts(t,c))-t)/60000;}
-function key(p){return p.year+"-"+pad(p.month)+"-"+pad(p.day);}
-function hm(p){return pad(p.hour)+":"+pad(p.minute);}
-function deltaLabel(min){const s=min<0?"−":"+";const a=Math.abs(min);return s+Math.floor(a/60)+(a%60?":"+pad(a%60):"")+"h";}
-function utcLabel(min){return min===0?"UTC±0":"UTC"+deltaLabel(min).replace("h","");}
-function fromWall(date,time,c){
- const [y,m,d]=date.split("-").map(Number),[h,n]=time.split(":").map(Number);
- if(!y||!m||!d||!Number.isFinite(h)||!Number.isFinite(n))return [];
- const guess=Date.UTC(y,m-1,d,h,n);
- const offsets=new Set([-48,-24,-12,0,12,24,48].map(x=>offset(guess+x*3600000,c)));
- return [...offsets].map(o=>guess-o*60000).filter(t=>{const p=parts(t,c);return key(p)===date&&hm(p)===time;}).sort((a,b)=>a-b);
+function time(p){return pad(p.hour)+":"+pad(p.minute);}
+function date(p){return p.year+"-"+pad(p.month)+"-"+pad(p.day);}
+function gmt(o){const a=Math.abs(o);return "(GMT"+(o<0?"−":"+")+Math.floor(a/60)+(a%60?":"+pad(a%60):"")+")";}
+function convert(p,h,m,c){
+const guess=Date.UTC(p.year,p.month-1,p.day,h,m);
+const offsets=new Set([-48,-24,-12,0,12,24,48].map(x=>offset(guess+x*3600000,c)));
+return [...offsets].map(o=>guess-o*60000).filter(t=>{const v=parts(t,c);return date(v)===date(p)&&v.hour===h&&v.minute===m;}).sort((a,b)=>a-b);
 }
-let ref=0,live=true,chosen=Date.now(),lastError="";
-try{const stored=Number(localStorage.getItem("clock-reference"));if(Number.isInteger(stored)&&stored>=0&&stored<cities.length)ref=stored;}catch(e){}
-const cards=cities.map((c,i)=>{
- const b=document.createElement("button");b.type="button";b.className="city";
- b.innerHTML='<span class="name"></span><span class="time"></span><span class="details"><span class="day"></span><span class="offset"></span><span class="difference"></span></span>';
- b.querySelector(".name").textContent=c.name;
- b.addEventListener("click",()=>changeRef(i));
- $("cards").appendChild(b);return b;
+let live=true,chosen=Date.now(),active=null,editDay=null;
+function instant(){return live?Date.now():chosen;}
+for(const c of cities){
+const row=document.createElement("div");row.className="city";
+const label=document.createElement("label");label.className="label";label.htmlFor="time-"+c.name.toLowerCase();
+label.append(document.createTextNode(c.name+" "));
+const zone=document.createElement("span");zone.className="zone";label.append(zone);
+const input=document.createElement("input");input.className="time";input.id=label.htmlFor;input.type="text";input.inputMode="numeric";input.autocomplete="off";input.spellcheck=false;input.setAttribute("aria-label",c.name+" time");input.setAttribute("aria-describedby","instructions");input.maxLength=5;
+row.append(label,input);$("cities").append(row);
+c.input=input;c.zone=zone;
+input.addEventListener("focus",()=>{active=c;editDay=parts(instant(),c);input.select();});
+input.addEventListener("click",()=>{if(input.value.length===5)input.select();});
+input.addEventListener("input",()=>edit(c));
+input.addEventListener("blur",()=>{if(active===c){active=null;editDay=null;}input.removeAttribute("aria-invalid");render();});
+input.addEventListener("keydown",e=>{
+if(e.key==="Enter"){e.preventDefault();input.blur();}
+if(e.key==="Escape"){e.preventDefault();reset();}
+if(e.key==="ArrowUp"||e.key==="ArrowDown"){
+e.preventDefault();chosen=Math.floor(instant()/60000)*60000+(e.key==="ArrowUp"?1:-1)*(e.shiftKey?60:1)*60000;live=false;editDay=parts(chosen,c);input.value=time(editDay);input.removeAttribute("aria-invalid");render();input.select();
+}
 });
-function changeRef(i){ref=i;try{localStorage.setItem("clock-reference",String(i));}catch(e){}lastError="";render(true);}
-function render(sync=false){
- const ms=live?Date.now():chosen;
- const base=cities[ref],bp=parts(ms,base),baseOff=offset(ms,base);
- const baseDay=Date.UTC(bp.year,bp.month-1,bp.day);
- cities.forEach((c,i)=>{
-  const p=parts(ms,c),o=offset(ms,c),b=cards[i],dayDiff=Math.round((Date.UTC(p.year,p.month-1,p.day)-baseDay)/86400000);
-  b.classList.toggle("selected",i===ref);b.setAttribute("aria-pressed",String(i===ref));
-  b.querySelector(".time").textContent=hm(p);
-  b.querySelector(".day").textContent=c.day.format(new Date(ms))+(dayDiff===1?" · Next day":dayDiff===-1?" · Previous day":"");
-  b.querySelector(".offset").textContent=utcLabel(o);
-  b.querySelector(".difference").textContent=i===ref?"Reference":o===baseOff?"Same time":deltaLabel(o-baseOff);
- });
- $("status").textContent=live?"Live":"Selected time";$("status").classList.toggle("live",live);
- $("now").classList.toggle("active",live);$("now").setAttribute("aria-pressed",String(live));
- $("zone").value=String(ref);$("referenceLabel").textContent="Relative to "+base.name;
- if(sync||live){if(sync||document.activeElement!==$("date"))$("date").value=key(bp);if(sync||document.activeElement!==$("time"))$("time").value=hm(bp);}
- $("error").textContent=lastError;
 }
-function edit(){
- const d=$("date").value,t=$("time").value;if(!d||!t)return;
- const options=fromWall(d,t,cities[ref]);
- if(!options.length){if(live){chosen=Date.now();live=false;}lastError="This local time does not exist because of the daylight saving change. Choose another time.";render(false);return;}
- chosen=options[0];live=false;lastError=options.length>1?"This time occurs twice. Showing the earlier occurrence.":"";render(true);
+function render(){
+const ms=instant();
+for(const c of cities){c.zone.textContent=gmt(offset(ms,c));if(active!==c)c.input.value=time(parts(ms,c));}
+$("reset").hidden=live;
 }
-$("zone").addEventListener("change",e=>changeRef(Number(e.target.value)));
-$("date").addEventListener("change",edit);$("time").addEventListener("change",edit);
-$("now").addEventListener("click",()=>{live=true;lastError="";render(true);});
-document.querySelectorAll("[data-min]").forEach(b=>b.addEventListener("click",()=>{chosen=(live?Math.floor(Date.now()/60000)*60000:chosen)+Number(b.dataset.min)*60000;live=false;lastError="";render(true);}));
-render(true);setInterval(()=>{if(live)render();},1000);document.addEventListener("visibilitychange",()=>{if(!document.hidden&&live)render(true);});
+function edit(c){
+if(live){chosen=Date.now();live=false;}
+const input=c.input;
+const digits=input.value.replace(/[^0-9]/g,"").slice(0,4);
+const value=digits.length>2?digits.slice(0,2)+":"+digits.slice(2):digits;
+if(input.value!==value)input.value=value;
+input.removeAttribute("aria-invalid");
+if(digits.length===4){
+const h=Number(digits.slice(0,2)),m=Number(digits.slice(2));
+if(h>23||m>59){input.setAttribute("aria-invalid","true");$("status").textContent="Enter a valid 24-hour time.";render();return;}
+const options=convert(editDay||parts(chosen,c),h,m,c);
+if(!options.length){input.setAttribute("aria-invalid","true");$("status").textContent="This time does not exist due to daylight saving time.";render();return;}
+chosen=options.reduce((best,t)=>Math.abs(t-chosen)<Math.abs(best-chosen)?t:best,options[0]);$("status").textContent="Times updated.";
+}
+render();
+}
+function reset(){
+live=true;active=null;editDay=null;
+for(const c of cities){c.input.removeAttribute("aria-invalid");c.input.blur();}
+render();$("status").textContent="Current time restored.";
+}
+$("reset").addEventListener("click",reset);
+document.addEventListener("keydown",e=>{if(e.code==="Space"||e.key===" "){e.preventDefault();reset();}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)render();});
+render();setInterval(()=>{if(live)render();},500);
 </script>
 </body>
 </html>
