@@ -106,6 +106,7 @@ form.onsubmit=e=>{
  const card=document.createElement('article')
  card.innerHTML='<div class="portrait" role="img" aria-label="'+name+'"></div><b>'+(i<6?'WINX':'W.I.T.C.H.')+'</b><h4>'+name+'</h4><p>'+why+' '+bio+'</p>'
  card.firstChild.style.backgroundPosition=((i%4*103+1.5)/312*100)+'% '+((Math.floor(i/4)*103+1.5)/209*100)+'%'
+ portrait(card.firstChild,name)
  $('cards').append(card)
  }
  form.hidden=true;results.hidden=false;document.querySelector('h2').focus({preventScroll:true});window.scrollTo(0,0)
