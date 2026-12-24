@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141414">
+<title>Кто ты из Winx и W.I.T.C.H.?</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ctext y='27' font-size='30' fill='%23ffa2d8'%3E♥%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist+Mono&display=swap">
+<link rel="stylesheet" href="style.css">
+<header><h1>WINX <b>×</b> W.I.T.C.H.</h1><button id="info">Как это работает?</button></header>
+<main>
+<form autocomplete="off">
+<div class="sky"><canvas width="159" height="55" aria-hidden="true"></canvas></div>
+<fieldset>
+<legend>Данные рождения</legend>
+<label>Дата<input id="date" inputmode="numeric" placeholder="ДД.ММ.ГГГГ" maxlength="10" enterkeyhint="next"></label>
+<label>Время<input id="time" inputmode="numeric" placeholder="ЧЧ:ММ" maxlength="5" enterkeyhint="next"></label>
+<label>Город<input id="city" placeholder="Введи город" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="list" aria-autocomplete="list"></label>
+<div id="list" role="listbox" hidden></div>
+</fieldset>
+<div id="error" role="status"></div>
+<button class="action">Узнать, кто я <span>↵</span></button>
+</form>
+<section hidden><h2 tabindex="-1">Твои героини</h2><div id="chart"></div><div id="cards"></div><button class="action" id="again">Изменить данные ↵</button></section>
+</main>
+<dialog><button id="close" aria-label="Закрыть">×</button><h3>Как это работает?</h3>
+<p>Введи дату, местное время и город рождения. Если в списке несколько городов с одним названием, проверь регион.</p>
+<p>Солнце отвечает за характер, Луна — за эмоции, асцендент — за первое впечатление. Сайт приблизительно рассчитывает эти три знака и сравнивает их с характерами героинь. У Солнца самый большой вес.</p>
+<p>Это фанатская интерпретация для развлечения. Дата и время остаются в браузере. Для поиска городов запрос отправляется в <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p></dialog>
+<script src="art.js"></script>
+<script src="astro.js"></script>
+<script src="app.js"></script>
+</html>
