@@ -102,7 +102,9 @@ form.onsubmit=e=>{
  const chart=natal(ms,selected.latitude,selected.longitude)
  $('chart').textContent=chart.map((x,i)=>['Солнце','Луна','Асцендент'][i]+' — '+signs[x]).join('  /  ')
  $('cards').replaceChildren()
- for(const {i,name,bio,why} of [match(chart,0,6),match(chart,6,11)]){
+ const pair=[match(chart,0,6),match(chart,6,11)]
+ prepareShare(chart,pair)
+ for(const {i,name,bio,why} of pair){
  const card=document.createElement('article')
  card.innerHTML='<div class="portrait" role="img" aria-label="'+name+'"></div><b>'+(i<6?'WINX':'W.I.T.C.H.')+'</b><h4>'+name+'</h4><p>'+why+' '+bio+'</p>'
  card.firstChild.style.backgroundPosition=((i%4*103+1.5)/312*100)+'% '+((Math.floor(i/4)*103+1.5)/209*100)+'%'
