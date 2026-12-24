@@ -70,3 +70,4 @@ canvas{width:98%;max-width:94vw}
 #preview{display:block;width:100%;margin:14px 0}
 #save{font-size:20px;text-decoration:none}
 @media(max-width:680px){.actions{flex-direction:column}}
+#send{font-size:20px;margin-bottom:8px}#send:not([hidden])+#save{background:#343434;color:white}#preview{max-height:60dvh;object-fit:contain}

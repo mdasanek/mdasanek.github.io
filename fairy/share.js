@@ -83,12 +83,18 @@ function prepareShare(chart,pair){
   if(current!==button.onclick||results.hidden)return
   notice.textContent=''
   if(!blob){prepareShare(chart,pair);notice.textContent='Не удалось собрать PNG. Попробуй ещё раз.';return}
+  if($('export').open)return
+  $('send').hidden=true
   try{
    const data={files:[new File([blob],'winx-witch.png',{type:'image/png'})]}
    if(navigator.share&&navigator.canShare?.(data)){
-    await navigator.share(data);return
+    $('send').hidden=false
+    $('send').onclick=async()=>{
+     try{await navigator.share(data)}
+     catch(e){if(e.name!=='AbortError')$('send').hidden=true}
+    }
    }
-  }catch(e){if(e.name==='AbortError')return}
+  }catch{}
   preview(blob)
  }
 }
